@@ -4,7 +4,7 @@ import torch.nn.functional as F
 import numpy as np
 
 class UNet(nn.Module):
-	def __init__(self, in_channels=3, out_channels=3, emb_channels=16):
+	def __init__(self, in_channels=3, out_channels=3, emb_channels=64):
 		super(UNet, self).__init__()
 		self.emb_channels = emb_channels
 
@@ -40,9 +40,11 @@ class UNet(nn.Module):
 			nn.PixelShuffle(2),
 		)
 
-	def forward(self, x, t):
-		t = t.unsqueeze(-1).unsqueeze(-1).unsqueeze(-1)
-		emb = torch.cat([torch.sin(t * np.pi / 2 * 2**i) for i in range(self.emb_channels)], dim=1)
+	def forward(self, x, abt):
+		abt = abt.view(-1, 1, 1, 1)
+		sin_emb = [torch.sin(abt * np.pi / 2 * (i + 1)) for i in range(self.emb_channels//2)]
+		cos_emb = [torch.cos(abt * np.pi / 2 * (i + 1)) for i in range(self.emb_channels//2)]
+		emb = torch.cat(sin_emb + cos_emb, dim=1)
 
 		# encoder
 		emb1 = emb.expand(-1, -1, x.shape[2], x.shape[3])

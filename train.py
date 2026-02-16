@@ -14,16 +14,16 @@ img_size = 64
 grid_size = 8
 
 epochs = 10
-learning_rate = 1e-4
+learning_rate = 2e-4
 
 device = 'cuda' if torch.cuda.is_available() else 'cpu'
 diffusion = Diffusion(device)
 model = UNet().to(device)
 
-#model.load_state_dict(torch.load('model.pt', weights_only=True))
+model.load_state_dict(torch.load('model.pt', weights_only=True))
 
 optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
-ema = EMA(model, 0.9)
+ema = EMA(model, 0.8)
 
 transform = transforms.Compose([
 	transforms.Resize((img_size, img_size)),
@@ -50,7 +50,9 @@ for epoch in range(epochs):
 		if (i + 1)%100 == 0:
 			ema.apply_shadow(model)
 			torch.save(model.state_dict(), 'model.pt')
-			images = diffusion.sampling(model, n_samples=grid_size**2, img_size=img_size, seed=1, n_steps=20)
-			save_tensor(images, grid_size, save_dir="train")
+			images = diffusion.sampling(model, n_samples=grid_size**2, img_size=img_size, seed=1, n_steps=20, eta=0)
+			save_tensor(images, grid_size, save_dir="train_eta_0")
+			images = diffusion.sampling(model, n_samples=grid_size**2, img_size=img_size, seed=1, n_steps=20, eta=1)
+			save_tensor(images, grid_size, save_dir="train_eta_1")
 
 	print(epoch_loss/len(dataloader))
